@@ -1,0 +1,47 @@
+/* ===========================================
+   layout.css — Apenas overrides de tema Star Wars
+   =========================================== */
+
+/* Logo da navbar */
+.navbar-brand.logo {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: var(--accent-color) !important;
+    font-family: var(--font-heading);
+    text-shadow: 0 0 10px rgba(255, 232, 31, 0.5);
+}
+
+/* Links da navbar */
+.navbar-nav.nav-links .nav-link {
+    color: var(--text-color) !important;
+    font-size: 1.05rem;
+    position: relative;
+    padding-bottom: 4px;
+}
+
+.navbar-nav.nav-links .nav-link::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    background-color: var(--accent-color);
+    transition: width 0.3s ease;
+}
+
+.navbar-nav.nav-links .nav-link:hover,
+.navbar-nav.nav-links .nav-link.active {
+    color: var(--accent-color) !important;
+}
+
+.navbar-nav.nav-links .nav-link:hover::after,
+.navbar-nav.nav-links .nav-link.active::after {
+    width: 100%;
+}
+
+/* Título da Página */
+.page-title {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}

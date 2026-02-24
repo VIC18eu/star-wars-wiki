@@ -1,0 +1,82 @@
+:root {
+  --bg-color: #000;
+  --text-color: #eaeaea;
+  --accent-color: #ffe81f;
+  /* Star Wars Yellow */
+  --accent-hover: #e5cf1b;
+  --card-bg: rgba(10, 10, 10, 0.9);
+  --border-color: #333;
+  --font-primary: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: 'Orbitron', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Fallback if Orbitron not loaded */
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: var(--font-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Galaxy Background */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(2px 2px at 20% 30%, white, transparent),
+    radial-gradient(2px 2px at 60% 70%, white, transparent),
+    radial-gradient(1px 1px at 50% 50%, white, transparent),
+    radial-gradient(1px 1px at 80% 10%, white, transparent),
+    radial-gradient(2px 2px at 90% 60%, white, transparent),
+    radial-gradient(1px 1px at 33% 85%, white, transparent),
+    radial-gradient(1px 1px at 75% 40%, white, transparent);
+  background-size: 200% 200%;
+  background-position: 0% 0%;
+  animation: galaxyRotate 120s linear infinite;
+  z-index: -1;
+  opacity: 0.6;
+}
+
+@keyframes galaxyRotate {
+  0% {
+    background-position: 0% 0%;
+  }
+
+  100% {
+    background-position: 100% 100%;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  letter-spacing: 1px;
+  margin-bottom: 1rem;
+  color: var(--accent-color);
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.3s ease;
+}
+
+ul {
+  list-style: none;
+}
