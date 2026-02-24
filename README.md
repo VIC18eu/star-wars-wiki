@@ -22,7 +22,7 @@ Criar uma aplicação web para explorar o universo de Star Wars, permitindo aos 
 ## 🌐 API
 
 O projeto utiliza a **SWAPI (Star Wars API)**.
-Endpoint base utilizado: `https://swapi.py4e.com/api/` (Mirror da swapi.dev para melhor estabilidade).
+Endpoint base utilizado: `https://swapi.info/api/` (Versão rápida e estável em formato JSON).
 
 ## 📁 Estrutura de Pastas
 
@@ -34,18 +34,22 @@ Endpoint base utilizado: `https://swapi.py4e.com/api/` (Mirror da swapi.dev para
 │   ├── characters.html     # Listagem de Personagens
 │   ├── films.html          # Listagem de Filmes
 │   ├── planets.html        # Listagem de Planetas
-│   └── starships.html      # Listagem de Naves
+│   ├── starships.html      # Listagem de Naves
+│   └── favorites.html      # Lista de Favoritos do Utilizador
 ├── /css                    # Estilos customizados
 │   ├── main.css            # Variáveis, reset e tema global
 │   ├── layout.css          # Estrutura (Header, Footer, Hero)
 │   └── components.css      # Componentes (Cards, Modal, Loader)
 ├── /js                     # Scripts
 │   ├── api.js              # Classe de comunicação com a SWAPI
-│   ├── characters.js       # Lógica específica de Personagens
-│   ├── films.js            # Lógica específica de Filmes
-│   ├── planets.js          # Lógica específica de Planetas
-│   └── starships.js        # Lógica específica de Naves
-└── /assets                 # Recursos estáticos (imagens, etc.)
+│   ├── navigation.js       # Utilitário de navegação (Wiki Links entre categorias)
+│   ├── favorites.js        # Gestão e lógica de favoritos (LocalStorage)
+│   ├── favorites-list.js   # Lógica específica da página de listagem de favoritos
+│   ├── characters.js       # Lógica de Personagens e detalhes
+│   ├── films.js            # Lógica de Filmes e detalhes
+│   ├── planets.js          # Lógica de Planetas e detalhes
+│   └── starships.js        # Lógica de Naves e detalhes
+└── /assets                 # Recursos estáticos
 ```
 
 ## 🚀 Como Executar
@@ -58,12 +62,8 @@ Endpoint base utilizado: `https://swapi.py4e.com/api/` (Mirror da swapi.dev para
 
 ## ✨ Funcionalidades
 
-*   **Navegação responsiva**: Navbar com colapso automático em ecrãs pequenos (hamburger menu via Bootstrap).
-*   **Página inicial**: Cards de categoria com ícones para acesso rápido a cada secção.
-*   **Listagem**: Visualização de dados em cartões (cards) com grid responsivo.
-*   **Pesquisa**: Busca em tempo real na API por nome ou título.
-*   **Detalhes**: Modal interativo com informações completas ao clicar num item.
-*   **Paginação**: Navegação entre páginas de resultados da API.
-*   **Loader**: Indicador visual durante o carregamento de dados.
-*   **Tratamento de Erros**: Mensagens amigáveis caso a API falhe ou não encontre resultados.
-*   **Animação de fundo**: Efeito de galáxia animado na página inicial.
+*   **Wiki Navigation (Links Cruzados)**: Experiência imersiva de wiki. Podes clicar em Planetas, Filmes ou Naves dentro de qualquer modal de detalhe para navegar instantaneamente. Se clicares num filme dentro dos detalhes de uma Nave, o site leva-te à página de filmes e abre logo os detalhes desse filme.
+*   **Sistema de Favoritos Persistente**: Marca qualquer Personagem, Filme, Nave ou Planeta como favorito. Estes são guardados no `LocalStorage`, permitindo que fiquem disponíveis mesmo após recarregares a página ou fechares o navegador.
+*   **Exploração de Naves e Veículos**: Detalhes técnicos sobre naves, incluindo modelos, fabricantes e pilotos associados com links diretos.
+*   **Design Responsivo Premium**: Interface adaptada para todos os ecrãs (Mobile, Tablet, Desktop) com um tema "Space Dark" consistente.
+*   **Pesquisa Dinâmica**: Filtros por categoria (ex: género, clima, classe de nave) e ordenação inteligente (ex: por altura, população ou velocidade).
