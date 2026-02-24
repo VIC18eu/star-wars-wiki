@@ -28,6 +28,7 @@
                         <li class="nav-item"><a class="nav-link" href="films.html">Filmes</a></li>
                         <li class="nav-item"><a class="nav-link" href="planets.html">Planetas</a></li>
                         <li class="nav-item"><a class="nav-link" href="starships.html">Naves</a></li>
+                        <li class="nav-item"><a class="nav-link" href="favorites.html">Favoritos</a></li>
                     </ul>
                 </div>
             </div>
@@ -42,10 +43,13 @@
             <div class="card-body">
                 <!-- Search -->
                 <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-5">
                         <label class="form-label filter-label"><i class="fas fa-search me-1"></i>Pesquisar</label>
-                        <input type="text" id="searchInput" class="form-control form-control-dark"
-                            placeholder="Nome do personagem...">
+                        <div class="search-container">
+                            <input type="text" id="searchInput" class="form-control form-control-dark"
+                                placeholder="Nome do personagem...">
+                            <button id="searchBtn" class="btn-submit">Pesquisar</button>
+                        </div>
                     </div>
                     <!-- Filter: Gender -->
                     <div class="col-6 col-md-2">
@@ -70,7 +74,7 @@
                         </select>
                     </div>
                     <!-- Results count -->
-                    <div class="col-12 col-md-2 d-flex align-items-end">
+                    <div class="col-12 col-md-1 d-flex align-items-end">
                         <span id="resultsCount" class="text-secondary small mb-1"></span>
                     </div>
                     <!-- Reset -->
@@ -125,7 +129,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/galaxy-animation.js"></script>
     <script src="../js/api.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script src="../js/favorites.js"></script>
     <script src="../js/characters.js"></script>
+
 </body>
 
 </html>

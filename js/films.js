@@ -1,129 +1,121 @@
+/**
+ * films.js - Lógica para a página de Filmes.
+ */
 document.addEventListener('DOMContentLoaded', () => {
     const resultsGrid = document.getElementById('resultsGrid');
     const loader = document.getElementById('loader');
     const searchInput = document.getElementById('searchInput');
-    const filterDirector = document.getElementById('filterDirector');
+    const searchBtn = document.getElementById('searchBtn');
     const sortBy = document.getElementById('sortBy');
-    const resetBtn = document.getElementById('resetBtn');
-    const errorMsg = document.getElementById('errorMsg');
-    const resultsCount = document.getElementById('resultsCount');
     const modalEl = document.getElementById('detailsModal');
     const modalBody = document.getElementById('modalBody');
     const bsModal = new bootstrap.Modal(modalEl);
 
     let allFilms = [];
 
-    loadFilms();
-
-    searchInput.addEventListener('input', applyFilters);
-    filterDirector.addEventListener('change', applyFilters);
-    sortBy.addEventListener('change', applyFilters);
-
-    resetBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        filterDirector.value = '';
-        sortBy.value = 'episode-asc';
-        applyFilters();
-    });
-
     async function loadFilms() {
         showLoader(true);
-        hideError();
         try {
             const data = await api.getFilms();
             allFilms = data.results;
-            applyFilters();
+            renderCards(allFilms);
         } catch (error) {
-            showError('Erro ao carregar filmes.');
+            console.error('Erro:', error);
         } finally {
             showLoader(false);
         }
     }
 
-    function applyFilters() {
-        hideError();
-        let filtered = [...allFilms];
+    function renderCards(films) {
+        resultsGrid.innerHTML = '';
+        films.forEach(film => {
+            const col = document.createElement('div');
+            col.classList.add('col-sm-6', 'col-lg-4');
+            col.innerHTML = `
+                <div class="card h-100 film-card">
+                    <div class="card-body">
+                        <h5 class="card-title text-starwars">${film.title}</h5>
+                        <p class="card-text small text-secondary">
+                            Lançamento: ${film.release_date}<br>
+                            Diretor: ${film.director}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <button class="btn btn-outline-starwars btn-sm view-details">Ver Detalhes</button>
+                            <button class="btn btn-link p-0 fav-btn">
+                                ${favorites.isFavorite(film.url) ? '⭐' : '☆'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
 
-        const query = searchInput.value.trim().toLowerCase();
-        if (query) {
-            filtered = filtered.filter(f =>
-                f.title.toLowerCase().includes(query) ||
-                f.director.toLowerCase().includes(query)
-            );
-        }
-
-        const director = filterDirector.value;
-        if (director) {
-            filtered = filtered.filter(f => f.director === director);
-        }
-
-        const sort = sortBy.value;
-        filtered.sort((a, b) => {
-            switch (sort) {
-                case 'episode-asc': return a.episode_id - b.episode_id;
-                case 'episode-desc': return b.episode_id - a.episode_id;
-                case 'date-asc': return new Date(a.release_date) - new Date(b.release_date);
-                case 'date-desc': return new Date(b.release_date) - new Date(a.release_date);
-                case 'title-asc': return a.title.localeCompare(b.title);
-                default: return 0;
-            }
+            col.querySelector('.view-details').addEventListener('click', () => showDetails(film));
+            col.querySelector('.fav-btn').addEventListener('click', (e) => {
+                const isFav = favorites.toggleFavorite(film, 'films');
+                e.target.innerText = isFav ? '⭐' : '☆';
+            });
+            resultsGrid.appendChild(col);
         });
+    }
 
-        if (filtered.length === 0 && (query || director)) {
-            showError('Nenhum filme encontrado com esses filtros.');
+    async function showDetails(film) {
+        modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-starwars"></div></div>';
+        bsModal.show();
+
+        try {
+            const [characters, planets, starships] = await Promise.all([
+                api.getNames(film.characters),
+                api.getNames(film.planets),
+                api.getNames(film.starships)
+            ]);
+
+            modalBody.innerHTML = `
+                <h2 class="text-starwars text-center mb-3">${film.title}</h2>
+                <div class="row">
+                    <div class="col-12">
+                        <p><strong>Episódio:</strong> ${film.episode_id}</p>
+                        <p><strong>Diretor:</strong> ${film.director}</p>
+                        <p><strong>Produtor:</strong> ${film.producer}</p>
+                        <p><strong>Resumo:</strong></p>
+                        <p class="small text-secondary">${film.opening_crawl}</p>
+                        
+                        ${navigation.generateLinkListHtml('Personagens', characters)}
+                        ${navigation.generateLinkListHtml('Planetas', planets)}
+                        ${navigation.generateLinkListHtml('Naves', starships)}
+                    </div>
+                </div>
+            `;
+
+            navigation.initWikiLinks(modalBody);
+
+        } catch (error) {
+            console.error('Erro ao carregar detalhes do filme:', error);
+            modalBody.innerHTML = '<div class="alert alert-danger">Erro ao carregar detalhes do filme.</div>';
+        }
+    }
+
+    function applyFilters() {
+        const query = searchInput.value.toLowerCase();
+        const sort = sortBy.value;
+
+        let filtered = allFilms.filter(f => f.title.toLowerCase().includes(query));
+
+        if (sort === 'release') {
+            filtered.sort((a, b) => a.release_date.localeCompare(b.release_date));
         }
 
         renderCards(filtered);
     }
 
-    function renderCards(films) {
-        resultsGrid.innerHTML = '';
-        resultsCount.textContent = `${films.length} resultado${films.length !== 1 ? 's' : ''}`;
-
-        if (films.length === 0) return;
-
-        films.forEach(film => {
-            const col = document.createElement('div');
-            col.classList.add('col-sm-6', 'col-lg-4');
-            col.innerHTML = `
-                <div class="card h-100" style="cursor:pointer">
-                    <div class="card-body">
-                        <h5 class="card-title">Ep. ${film.episode_id}: ${film.title}</h5>
-                        <p class="card-text text-secondary mb-1"><span class="detail-label">Data de estreia:</span> ${film.release_date}</p>
-                        <p class="card-text text-secondary"><span class="detail-label">Diretor:</span> ${film.director}</p>
-                    </div>
-                    <div class="card-footer"><span class="view-details">Ver Detalhes →</span></div>
-                </div>
-            `;
-            col.querySelector('.card').addEventListener('click', () => openDetails(film));
-            resultsGrid.appendChild(col);
-        });
-    }
-
-    function openDetails(film) {
-        bsModal.show();
-        document.getElementById('detailsModalLabel').textContent = `Ep. ${film.episode_id}: ${film.title}`;
-        modalBody.innerHTML = `
-            <div class="detail-row"><span class="detail-label">Diretor:</span> ${film.director}</div>
-            <div class="detail-row"><span class="detail-label">Produtor:</span> ${film.producer}</div>
-            <div class="detail-row"><span class="detail-label">Data de Lançamento:</span> ${film.release_date}</div>
-            <div class="detail-row"><span class="detail-label">Personagens:</span> ${film.characters.length}</div>
-            <div class="detail-row"><span class="detail-label">Planetas:</span> ${film.planets.length}</div>
-            <div class="detail-row mt-3"><span class="detail-label">Abertura:</span></div>
-            <p style="font-style: italic; color: var(--accent-color); margin-top: 8px; line-height: 1.8; font-size: 0.9rem;">"${film.opening_crawl}"</p>
-        `;
-    }
+    searchBtn.addEventListener('click', applyFilters);
+    searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') applyFilters(); });
+    sortBy.addEventListener('change', applyFilters);
 
     function showLoader(show) {
-        loader.style.display = show ? 'flex' : 'none';
+        loader.classList.toggle('d-none', !show);
+        resultsGrid.classList.toggle('d-none', show);
     }
 
-    function showError(msg) {
-        errorMsg.textContent = msg;
-        errorMsg.style.display = 'block';
-    }
-
-    function hideError() {
-        errorMsg.style.display = 'none';
-    }
+    loadFilms();
+    navigation.checkDetailParam(showDetails);
 });

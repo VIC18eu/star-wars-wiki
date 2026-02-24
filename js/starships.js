@@ -1,146 +1,133 @@
+/**
+ * starships.js - Lógica para a página de Naves.
+ */
 document.addEventListener('DOMContentLoaded', () => {
     const resultsGrid = document.getElementById('resultsGrid');
     const loader = document.getElementById('loader');
     const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
     const filterClass = document.getElementById('filterClass');
     const sortBy = document.getElementById('sortBy');
-    const resetBtn = document.getElementById('resetBtn');
-    const errorMsg = document.getElementById('errorMsg');
-    const resultsCount = document.getElementById('resultsCount');
     const modalEl = document.getElementById('detailsModal');
     const modalBody = document.getElementById('modalBody');
     const bsModal = new bootstrap.Modal(modalEl);
 
     let allStarships = [];
 
-    loadStarships();
-
-    searchInput.addEventListener('input', applyFilters);
-    filterClass.addEventListener('change', applyFilters);
-    sortBy.addEventListener('change', applyFilters);
-
-    resetBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        filterClass.value = '';
-        sortBy.value = 'name-asc';
-        applyFilters();
-    });
-
     async function loadStarships() {
         showLoader(true);
-        hideError();
         try {
             const data = await api.getStarships();
             allStarships = data.results;
-            applyFilters();
+            renderCards(allStarships);
         } catch (error) {
-            showError('Erro ao carregar naves.');
+            console.error('Erro:', error);
         } finally {
             showLoader(false);
         }
     }
 
+    function renderCards(starships) {
+        resultsGrid.innerHTML = '';
+        starships.forEach(ship => {
+            const col = document.createElement('div');
+            col.classList.add('col-sm-6', 'col-lg-4');
+            col.innerHTML = `
+                <div class="card h-100 starship-card">
+                    <div class="card-body">
+                        <h5 class="card-title text-starwars">${ship.name}</h5>
+                        <p class="card-text small text-secondary">
+                            Modelo: ${ship.model}<br>
+                            Classes: ${ship.starship_class}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <button class="btn btn-outline-starwars btn-sm view-details">Ver Detalhes</button>
+                            <button class="btn btn-link p-0 fav-btn">
+                                ${favorites.isFavorite(ship.url) ? '⭐' : '☆'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            col.querySelector('.view-details').addEventListener('click', () => showDetails(ship));
+            col.querySelector('.fav-btn').addEventListener('click', (e) => {
+                const isFav = favorites.toggleFavorite(ship, 'starships');
+                e.target.innerText = isFav ? '⭐' : '☆';
+            });
+            resultsGrid.appendChild(col);
+        });
+    }
+
+    async function showDetails(ship) {
+        modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-starwars"></div></div>';
+        bsModal.show();
+
+        try {
+            const [pilots, films] = await Promise.all([
+                api.getNames(ship.pilots),
+                api.getNames(ship.films)
+            ]);
+
+            modalBody.innerHTML = `
+                <h2 class="text-starwars text-center mb-3">${ship.name}</h2>
+                <div class="row">
+                    <div class="col-12">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item bg-transparent text-light"><strong>Modelo:</strong> ${ship.model}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Classe:</strong> ${ship.starship_class}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Passageiros:</strong> ${ship.passengers}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Custos:</strong> ${ship.cost_in_credits}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Fabricante:</strong> ${ship.manufacturer}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Velocidade Máxima:</strong> ${ship.max_atmosphering_speed}</li>
+                        </ul>
+                        
+                        ${navigation.generateLinkListHtml('Pilotos Notáveis', pilots)}
+                        ${navigation.generateLinkListHtml('Filmes', films)}
+                    </div>
+                </div>
+            `;
+
+            navigation.initWikiLinks(modalBody);
+
+        } catch (error) {
+            console.error('Erro ao carregar detalhes da nave:', error);
+            modalBody.innerHTML = '<div class="alert alert-danger">Erro ao carregar detalhes da nave.</div>';
+        }
+    }
+
     function applyFilters() {
-        hideError();
-        let filtered = [...allStarships];
-
-        const query = searchInput.value.trim().toLowerCase();
-        if (query) {
-            filtered = filtered.filter(s =>
-                s.name.toLowerCase().includes(query) ||
-                s.model.toLowerCase().includes(query) ||
-                s.manufacturer.toLowerCase().includes(query)
-            );
-        }
-
-        const starshipClass = filterClass.value;
-        if (starshipClass) {
-            filtered = filtered.filter(s =>
-                s.starship_class.toLowerCase().includes(starshipClass.toLowerCase())
-            );
-        }
-
-        const num = v => parseFloat(v.replace(/,/g, '')) || (v === 'unknown' ? -1 : 0);
+        const query = searchInput.value.toLowerCase();
+        const shipClass = filterClass.value;
         const sort = sortBy.value;
-        filtered.sort((a, b) => {
-            switch (sort) {
-                case 'name-asc': return a.name.localeCompare(b.name);
-                case 'name-desc': return b.name.localeCompare(a.name);
-                case 'length-asc': return num(a.length) - num(b.length);
-                case 'length-desc': return num(b.length) - num(a.length);
-                case 'cost-asc': return num(a.cost_in_credits) - num(b.cost_in_credits);
-                case 'cost-desc': return num(b.cost_in_credits) - num(a.cost_in_credits);
-                case 'hyperdrive-asc': return (parseFloat(a.hyperdrive_rating) || 999) - (parseFloat(b.hyperdrive_rating) || 999);
-                default: return 0;
-            }
+
+        let filtered = allStarships.filter(s => {
+            const matchesSearch = s.name.toLowerCase().includes(query);
+            const matchesClass = shipClass === 'all' || s.starship_class.includes(shipClass);
+            return matchesSearch && matchesClass;
         });
 
-        if (filtered.length === 0 && (query || starshipClass)) {
-            showError('Nenhuma nave encontrada com esses filtros.');
+        if (sort === 'speed') {
+            filtered.sort((a, b) => {
+                const speedA = parseInt(a.max_atmosphering_speed) || 0;
+                const speedB = parseInt(b.max_atmosphering_speed) || 0;
+                return speedB - speedA;
+            });
         }
 
         renderCards(filtered);
     }
 
-    function fmt(val) {
-        if (!val || val === 'unknown' || val === 'n/a') return 'Desconhecido';
-        const n = parseFloat(val.replace(/,/g, ''));
-        return isNaN(n) ? val : n.toLocaleString('pt-PT');
-    }
-
-    function renderCards(starships) {
-        resultsGrid.innerHTML = '';
-        resultsCount.textContent = `${starships.length} resultado${starships.length !== 1 ? 's' : ''}`;
-
-        if (starships.length === 0) return;
-
-        starships.forEach(ship => {
-            const col = document.createElement('div');
-            col.classList.add('col-sm-6', 'col-lg-4');
-            col.innerHTML = `
-                <div class="card h-100" style="cursor:pointer">
-                    <div class="card-body">
-                        <h5 class="card-title">${ship.name}</h5>
-                        <p class="card-text text-secondary mb-1"><span class="detail-label">Modelo:</span> ${ship.model}</p>
-                        <p class="card-text text-secondary mb-1"><span class="detail-label">Classe:</span> ${ship.starship_class}</p>
-                        <p class="card-text text-secondary"><span class="detail-label">Hyperdrive:</span> ${ship.hyperdrive_rating}</p>
-                    </div>
-                    <div class="card-footer"><span class="view-details">Ver Detalhes →</span></div>
-                </div>
-            `;
-            col.querySelector('.card').addEventListener('click', () => openDetails(ship));
-            resultsGrid.appendChild(col);
-        });
-    }
-
-    function openDetails(ship) {
-        bsModal.show();
-        document.getElementById('detailsModalLabel').textContent = ship.name;
-        modalBody.innerHTML = `
-            <div class="detail-row"><span class="detail-label">Modelo:</span> ${ship.model}</div>
-            <div class="detail-row"><span class="detail-label">Fabricante:</span> ${ship.manufacturer}</div>
-            <div class="detail-row"><span class="detail-label">Classe:</span> ${ship.starship_class}</div>
-            <div class="detail-row"><span class="detail-label">Custo:</span> ${fmt(ship.cost_in_credits)} créditos</div>
-            <div class="detail-row"><span class="detail-label">Comprimento:</span> ${fmt(ship.length)} m</div>
-            <div class="detail-row"><span class="detail-label">Vel. Máx. Atmosfera:</span> ${ship.max_atmosphering_speed}</div>
-            <div class="detail-row"><span class="detail-label">Tripulação:</span> ${fmt(ship.crew)}</div>
-            <div class="detail-row"><span class="detail-label">Passageiros:</span> ${fmt(ship.passengers)}</div>
-            <div class="detail-row"><span class="detail-label">Capacidade de Carga:</span> ${fmt(ship.cargo_capacity)} kg</div>
-            <div class="detail-row"><span class="detail-label">Hyperdrive Rating:</span> ${ship.hyperdrive_rating}</div>
-            <div class="detail-row"><span class="detail-label">MGLT:</span> ${ship.MGLT}</div>
-        `;
-    }
+    searchBtn.addEventListener('click', applyFilters);
+    searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') applyFilters(); });
+    filterClass.addEventListener('change', applyFilters);
+    sortBy.addEventListener('change', applyFilters);
 
     function showLoader(show) {
-        loader.style.display = show ? 'flex' : 'none';
+        loader.classList.toggle('d-none', !show);
+        resultsGrid.classList.toggle('d-none', show);
     }
 
-    function showError(msg) {
-        errorMsg.textContent = msg;
-        errorMsg.style.display = 'block';
-    }
-
-    function hideError() {
-        errorMsg.style.display = 'none';
-    }
+    loadStarships();
+    navigation.checkDetailParam(showDetails);
 });

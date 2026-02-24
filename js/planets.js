@@ -1,140 +1,133 @@
+/**
+ * planets.js - Lógica para a página de Planetas.
+ */
 document.addEventListener('DOMContentLoaded', () => {
     const resultsGrid = document.getElementById('resultsGrid');
     const loader = document.getElementById('loader');
     const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
     const filterClimate = document.getElementById('filterClimate');
     const sortBy = document.getElementById('sortBy');
-    const resetBtn = document.getElementById('resetBtn');
-    const errorMsg = document.getElementById('errorMsg');
-    const resultsCount = document.getElementById('resultsCount');
     const modalEl = document.getElementById('detailsModal');
     const modalBody = document.getElementById('modalBody');
     const bsModal = new bootstrap.Modal(modalEl);
 
     let allPlanets = [];
 
-    loadPlanets();
-
-    searchInput.addEventListener('input', applyFilters);
-    filterClimate.addEventListener('change', applyFilters);
-    sortBy.addEventListener('change', applyFilters);
-
-    resetBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        filterClimate.value = '';
-        sortBy.value = 'name-asc';
-        applyFilters();
-    });
-
     async function loadPlanets() {
         showLoader(true);
-        hideError();
         try {
             const data = await api.getPlanets();
             allPlanets = data.results;
-            applyFilters();
+            renderCards(allPlanets);
         } catch (error) {
-            showError('Erro ao carregar planetas.');
+            console.error('Erro:', error);
         } finally {
             showLoader(false);
         }
     }
 
+    function renderCards(planets) {
+        resultsGrid.innerHTML = '';
+        planets.forEach(planet => {
+            const col = document.createElement('div');
+            col.classList.add('col-sm-6', 'col-lg-4');
+            col.innerHTML = `
+                <div class="card h-100 planet-card">
+                    <div class="card-body">
+                        <h5 class="card-title text-starwars">${planet.name}</h5>
+                        <p class="card-text small text-secondary">
+                            Clima: ${planet.climate}<br>
+                            Terreno: ${planet.terrain}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <button class="btn btn-outline-starwars btn-sm view-details">Ver Detalhes</button>
+                            <button class="btn btn-link p-0 fav-btn">
+                                ${favorites.isFavorite(planet.url) ? '⭐' : '☆'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            col.querySelector('.view-details').addEventListener('click', () => showDetails(planet));
+            col.querySelector('.fav-btn').addEventListener('click', (e) => {
+                const isFav = favorites.toggleFavorite(planet, 'planets');
+                e.target.innerText = isFav ? '⭐' : '☆';
+            });
+            resultsGrid.appendChild(col);
+        });
+    }
+
+    async function showDetails(planet) {
+        modalBody.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-starwars"></div></div>';
+        bsModal.show();
+
+        try {
+            const [residents, films] = await Promise.all([
+                api.getNames(planet.residents),
+                api.getNames(planet.films)
+            ]);
+
+            modalBody.innerHTML = `
+                <h2 class="text-starwars text-center mb-3">${planet.name}</h2>
+                <div class="row">
+                    <div class="col-12">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item bg-transparent text-light"><strong>Diâmetro:</strong> ${planet.diameter}km</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>População:</strong> ${planet.population}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Gravidade:</strong> ${planet.gravity}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Água na Superfície:</strong> ${planet.surface_water}%</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Clima:</strong> ${planet.climate}</li>
+                            <li class="list-group-item bg-transparent text-light"><strong>Terreno:</strong> ${planet.terrain}</li>
+                        </ul>
+                        
+                        ${navigation.generateLinkListHtml('Residentes Famosos', residents)}
+                        ${navigation.generateLinkListHtml('Filmes', films)}
+                    </div>
+                </div>
+            `;
+
+            navigation.initWikiLinks(modalBody);
+
+        } catch (error) {
+            console.error('Erro ao carregar detalhes do planeta:', error);
+            modalBody.innerHTML = '<div class="alert alert-danger">Erro ao carregar detalhes do planeta.</div>';
+        }
+    }
+
     function applyFilters() {
-        hideError();
-        let filtered = [...allPlanets];
-
-        const query = searchInput.value.trim().toLowerCase();
-        if (query) {
-            filtered = filtered.filter(p =>
-                p.name.toLowerCase().includes(query) ||
-                p.climate.toLowerCase().includes(query) ||
-                p.terrain.toLowerCase().includes(query)
-            );
-        }
-
+        const query = searchInput.value.toLowerCase();
         const climate = filterClimate.value;
-        if (climate) {
-            filtered = filtered.filter(p => p.climate.toLowerCase().includes(climate.toLowerCase()));
-        }
-
         const sort = sortBy.value;
-        filtered.sort((a, b) => {
-            const numA = n => parseFloat(n) || (n === 'unknown' ? -1 : 0);
-            switch (sort) {
-                case 'name-asc': return a.name.localeCompare(b.name);
-                case 'name-desc': return b.name.localeCompare(a.name);
-                case 'population-asc': return numA(a.population) - numA(b.population);
-                case 'population-desc': return numA(b.population) - numA(a.population);
-                case 'diameter-asc': return numA(a.diameter) - numA(b.diameter);
-                case 'diameter-desc': return numA(b.diameter) - numA(a.diameter);
-                default: return 0;
-            }
+
+        let filtered = allPlanets.filter(p => {
+            const matchesSearch = p.name.toLowerCase().includes(query);
+            const matchesClimate = climate === 'all' || p.climate.includes(climate);
+            return matchesSearch && matchesClimate;
         });
 
-        if (filtered.length === 0 && (query || climate)) {
-            showError('Nenhum planeta encontrado com esses filtros.');
+        if (sort === 'population') {
+            filtered.sort((a, b) => {
+                const popA = parseInt(a.population) || 0;
+                const popB = parseInt(b.population) || 0;
+                return popB - popA;
+            });
         }
 
         renderCards(filtered);
     }
 
-    function formatNumber(val) {
-        if (!val || val === 'unknown') return 'Desconhecido';
-        return parseInt(val).toLocaleString('pt-PT');
-    }
-
-    function renderCards(planets) {
-        resultsGrid.innerHTML = '';
-        resultsCount.textContent = `${planets.length} resultado${planets.length !== 1 ? 's' : ''}`;
-
-        if (planets.length === 0) return;
-
-        planets.forEach(planet => {
-            const col = document.createElement('div');
-            col.classList.add('col-sm-6', 'col-lg-4');
-            col.innerHTML = `
-                <div class="card h-100" style="cursor:pointer">
-                    <div class="card-body">
-                        <h5 class="card-title">${planet.name}</h5>
-                        <p class="card-text text-secondary mb-1"><span class="detail-label">Clima:</span> ${planet.climate}</p>
-                        <p class="card-text text-secondary mb-1"><span class="detail-label">Terreno:</span> ${planet.terrain}</p>
-                        <p class="card-text text-secondary"><span class="detail-label">População:</span> ${formatNumber(planet.population)}</p>
-                    </div>
-                    <div class="card-footer"><span class="view-details">Ver Detalhes →</span></div>
-                </div>
-            `;
-            col.querySelector('.card').addEventListener('click', () => openDetails(planet));
-            resultsGrid.appendChild(col);
-        });
-    }
-
-    function openDetails(planet) {
-        bsModal.show();
-        document.getElementById('detailsModalLabel').textContent = planet.name;
-        modalBody.innerHTML = `
-            <div class="detail-row"><span class="detail-label">Clima:</span> ${planet.climate}</div>
-            <div class="detail-row"><span class="detail-label">Diâmetro:</span> ${formatNumber(planet.diameter)} km</div>
-            <div class="detail-row"><span class="detail-label">Gravidade:</span> ${planet.gravity}</div>
-            <div class="detail-row"><span class="detail-label">Período Orbital:</span> ${planet.orbital_period} dias</div>
-            <div class="detail-row"><span class="detail-label">Período de Rotação:</span> ${planet.rotation_period} horas</div>
-            <div class="detail-row"><span class="detail-label">Água na Superfície:</span> ${planet.surface_water}%</div>
-            <div class="detail-row"><span class="detail-label">Terreno:</span> ${planet.terrain}</div>
-            <div class="detail-row"><span class="detail-label">População:</span> ${formatNumber(planet.population)}</div>
-            <div class="detail-row"><span class="detail-label">Residentes:</span> ${planet.residents.length}</div>
-        `;
-    }
+    searchBtn.addEventListener('click', applyFilters);
+    searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') applyFilters(); });
+    filterClimate.addEventListener('change', applyFilters);
+    sortBy.addEventListener('change', applyFilters);
 
     function showLoader(show) {
-        loader.style.display = show ? 'flex' : 'none';
+        loader.classList.toggle('d-none', !show);
+        resultsGrid.classList.toggle('d-none', show);
     }
 
-    function showError(msg) {
-        errorMsg.textContent = msg;
-        errorMsg.style.display = 'block';
-    }
-
-    function hideError() {
-        errorMsg.style.display = 'none';
-    }
+    loadPlanets();
+    navigation.checkDetailParam(showDetails);
 });

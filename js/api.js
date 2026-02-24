@@ -1,81 +1,78 @@
+/**
+ * StarWarsAPI - Classe simples para buscar dados da Star Wars API.
+ * Usamos a swapi.info por ser mais rápida e estável.
+ */
 class StarWarsAPI {
     constructor() {
-        this.BASE_URL = 'https://swapi.py4e.com/api/';
+        this.BASE_URL = 'https://swapi.info/api/';
     }
 
-    async _fetchData(endpoint) {
+    // Função genérica para buscar dados de qualquer endpoint
+    async fetchAll(endpoint) {
         try {
             const response = await fetch(`${this.BASE_URL}${endpoint}`);
             if (!response.ok) {
-                throw new Error(`Erro na API: ${response.status} - ${response.statusText}`);
+                throw new Error('Erro ao carregar dados');
             }
-            return await response.json();
+            const data = await response.json();
+            // swapi.info retorna um array direto, envolvemos num objeto com "results"
+            // para manter o código das outras páginas a funcionar sem grandes mudanças.
+            return { results: Array.isArray(data) ? data : [data] };
         } catch (error) {
-            console.error('Erro ao buscar dados:', error);
-            throw error;
+            console.error('Erro:', error);
+            return { results: [] };
         }
     }
 
-    async _fetchAllData(endpoint) {
-        let allResults = [];
-        let nextUrl = `${this.BASE_URL}${endpoint}`;
+    // Funções específicas para cada categoria
+    async getPeople() { return this.fetchAll('people'); }
+    async getFilms() { return this.fetchAll('films'); }
+    async getPlanets() { return this.fetchAll('planets'); }
+    async getStarships() { return this.fetchAll('starships'); }
 
-        try {
-            while (nextUrl) {
-                const response = await fetch(nextUrl);
-                if (!response.ok) {
-                    throw new Error(`Erro na API: ${response.status} - ${response.statusText}`);
-                }
-                const data = await response.json();
-                allResults = allResults.concat(data.results);
-                nextUrl = data.next;
-            }
-            return { results: allResults };
-        } catch (error) {
-            console.error('Erro ao buscar todos os dados:', error);
-            throw error;
-        }
-    }
-
-    async getPeople() {
-        return this._fetchAllData('people/');
-    }
-
-    async getFilms() {
-        return this._fetchAllData('films/');
-    }
-
-    async getPlanets() {
-        return this._fetchAllData('planets/');
-    }
-
-    async getStarships() {
-        return this._fetchAllData('starships/');
-    }
-
+    // Função de pesquisa simples
     async search(type, query) {
-        // type: 'people', 'films', 'planets', 'starships'
-        // A pesquisa também pode ter múltiplas páginas se for muito genérica
-        return this._fetchAllData(`${type}/?search=${encodeURIComponent(query)}`);
+        const all = await this.fetchAll(type);
+        const filtered = all.results.filter(item => {
+            const name = item.name || item.title || '';
+            return name.toLowerCase().includes(query.toLowerCase());
+        });
+        return { results: filtered };
     }
 
-    async getUrl(url) {
-        // Para buscar detalhes de URLs retornadas pela API (ex: homeworld)
+    // Função para buscar detalhes de uma URL específica
+    async getDetails(url) {
         try {
-            // Garante que a URL usa HTTPS se a página estiver em HTTPS
-            let secureUrl = url;
-            if (window.location.protocol === 'https:' && url.startsWith('http:')) {
-                secureUrl = url.replace('http:', 'https:');
-            }
-             
-            const response = await fetch(secureUrl);
-            if (!response.ok) throw new Error('Network response was not ok');
+            const response = await fetch(url);
             return await response.json();
         } catch (error) {
-            console.error('Erro ao buscar URL específica:', error);
+            console.error('Erro nos detalhes:', error);
             return null;
         }
     }
+
+    // Busca múltiplos recursos e retorna apenas { name/title, url }
+    async getNames(urls) {
+        if (!urls || urls.length === 0) return [];
+        const promises = urls.map(url => this.getDetails(url));
+        const results = await Promise.all(promises);
+        return results.filter(r => r).map(r => ({
+            name: r.name || r.title,
+            url: r.url
+        }));
+    }
+
+    // Extrai a categoria de uma URL (ex: people, films)
+    getCategoryFromUrl(url) {
+        const parts = url.split('/').filter(p => p);
+        return parts[parts.length - 2]; // https://swapi.info/api/people/1/ -> people
+    }
+
+    // Busca um item por ID e categoria
+    async getById(category, id) {
+        return this.getDetails(`${this.BASE_URL}${category}/${id}`);
+    }
 }
 
+// Exportamos uma única instância para ser usada em todo o site
 const api = new StarWarsAPI();
