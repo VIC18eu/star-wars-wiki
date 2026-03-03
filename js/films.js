@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = document.getElementById('loader');
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
+    const filterDirector = document.getElementById('filterDirector');
     const sortBy = document.getElementById('sortBy');
     const modalEl = document.getElementById('detailsModal');
     const modalBody = document.getElementById('modalBody');
@@ -96,12 +97,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyFilters() {
         const query = searchInput.value.toLowerCase();
+        const director = filterDirector.value;
         const sort = sortBy.value;
 
-        let filtered = allFilms.filter(f => f.title.toLowerCase().includes(query));
+        let filtered = allFilms.filter(f => {
+            const matchesSearch = f.title.toLowerCase().includes(query);
+            const matchesDirector = director === '' || f.director === director;
+            return matchesSearch && matchesDirector;
+        });
 
-        if (sort === 'release') {
+        if (sort === 'episode-asc') {
+            filtered.sort((a, b) => a.episode_id - b.episode_id);
+        } else if (sort === 'episode-desc') {
+            filtered.sort((a, b) => b.episode_id - a.episode_id);
+        } else if (sort === 'date-asc') {
             filtered.sort((a, b) => a.release_date.localeCompare(b.release_date));
+        } else if (sort === 'date-desc') {
+            filtered.sort((a, b) => b.release_date.localeCompare(a.release_date));
+        } else if (sort === 'title-asc') {
+            filtered.sort((a, b) => a.title.localeCompare(b.title));
         }
 
         renderCards(filtered);
@@ -109,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchBtn.addEventListener('click', applyFilters);
     searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') applyFilters(); });
+    filterDirector.addEventListener('change', applyFilters);
     sortBy.addEventListener('change', applyFilters);
 
     function showLoader(show) {

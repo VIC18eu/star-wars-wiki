@@ -103,16 +103,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let filtered = allPlanets.filter(p => {
             const matchesSearch = p.name.toLowerCase().includes(query);
-            const matchesClimate = climate === 'all' || p.climate.includes(climate);
+            const matchesClimate = climate === '' || p.climate.includes(climate);
             return matchesSearch && matchesClimate;
         });
 
-        if (sort === 'population') {
-            filtered.sort((a, b) => {
-                const popA = parseInt(a.population) || 0;
-                const popB = parseInt(b.population) || 0;
-                return popB - popA;
-            });
+        if (sort === 'name-asc') {
+            filtered.sort((a, b) => a.name.localeCompare(b.name));
+        } else if (sort === 'name-desc') {
+            filtered.sort((a, b) => b.name.localeCompare(a.name));
+        } else if (sort === 'population-desc') {
+            filtered.sort((a, b) => (parseInt(b.population) || 0) - (parseInt(a.population) || 0));
+        } else if (sort === 'population-asc') {
+            filtered.sort((a, b) => (parseInt(a.population) || 0) - (parseInt(b.population) || 0));
+        } else if (sort === 'diameter-desc') {
+            filtered.sort((a, b) => (parseInt(b.diameter) || 0) - (parseInt(a.diameter) || 0));
+        } else if (sort === 'diameter-asc') {
+            filtered.sort((a, b) => (parseInt(a.diameter) || 0) - (parseInt(b.diameter) || 0));
         }
 
         renderCards(filtered);

@@ -130,12 +130,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let filtered = allCharacters.filter(char => {
             const matchesSearch = char.name.toLowerCase().includes(query);
-            const matchesGender = gender === 'all' || char.gender === gender;
+            const matchesGender = gender === '' || char.gender === gender;
             return matchesSearch && matchesGender;
         });
 
-        if (sort === 'name') {
+        if (sort === 'name-asc') {
             filtered.sort((a, b) => a.name.localeCompare(b.name));
+        } else if (sort === 'name-desc') {
+            filtered.sort((a, b) => b.name.localeCompare(a.name));
+        } else if (sort === 'height-asc') {
+            filtered.sort((a, b) => (parseInt(a.height) || 0) - (parseInt(b.height) || 0));
+        } else if (sort === 'height-desc') {
+            filtered.sort((a, b) => (parseInt(b.height) || 0) - (parseInt(a.height) || 0));
+        } else if (sort === 'mass-asc') {
+            filtered.sort((a, b) => (parseFloat(a.mass) || 0) - (parseFloat(b.mass) || 0));
+        } else if (sort === 'mass-desc') {
+            filtered.sort((a, b) => (parseFloat(b.mass) || 0) - (parseFloat(a.mass) || 0));
         }
 
         renderCards(filtered);

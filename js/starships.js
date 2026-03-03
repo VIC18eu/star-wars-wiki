@@ -103,16 +103,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let filtered = allStarships.filter(s => {
             const matchesSearch = s.name.toLowerCase().includes(query);
-            const matchesClass = shipClass === 'all' || s.starship_class.includes(shipClass);
+            const matchesClass = shipClass === '' || s.starship_class.toLowerCase().includes(shipClass.toLowerCase());
             return matchesSearch && matchesClass;
         });
 
-        if (sort === 'speed') {
-            filtered.sort((a, b) => {
-                const speedA = parseInt(a.max_atmosphering_speed) || 0;
-                const speedB = parseInt(b.max_atmosphering_speed) || 0;
-                return speedB - speedA;
-            });
+        if (sort === 'name-asc') {
+            filtered.sort((a, b) => a.name.localeCompare(b.name));
+        } else if (sort === 'name-desc') {
+            filtered.sort((a, b) => b.name.localeCompare(a.name));
+        } else if (sort === 'length-desc') {
+            filtered.sort((a, b) => (parseFloat(b.length.replace(',', '')) || 0) - (parseFloat(a.length.replace(',', '')) || 0));
+        } else if (sort === 'length-asc') {
+            filtered.sort((a, b) => (parseFloat(a.length.replace(',', '')) || 0) - (parseFloat(b.length.replace(',', '')) || 0));
+        } else if (sort === 'cost-asc') {
+            filtered.sort((a, b) => (parseInt(a.cost_in_credits) || 0) - (parseInt(b.cost_in_credits) || 0));
+        } else if (sort === 'cost-desc') {
+            filtered.sort((a, b) => (parseInt(b.cost_in_credits) || 0) - (parseInt(a.cost_in_credits) || 0));
+        } else if (sort === 'hyperdrive-asc') {
+            filtered.sort((a, b) => (parseFloat(a.hyperdrive_rating) || 0) - (parseFloat(b.hyperdrive_rating) || 0));
         }
 
         renderCards(filtered);
